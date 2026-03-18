@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String                 @id @default(cuid())
+  email      String                 @unique
+  name       String?
+  image      String?
+  profile    UserInvestmentProfile?
+  holdings   AssetHolding[]
+  alertRules AlertRule[]
+  createdAt  DateTime               @default(now())
+  updatedAt  DateTime               @updatedAt
+}
+
+model UserInvestmentProfile {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  riskAppetite String
+  strategy     String
+  interests    Json
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model AssetHolding {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  symbol      String
+  quantity    Float    @default(0)
+  averageCost Float    @default(0)
+  addedAt     DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@unique([userId, symbol])
+}
+
+model MarketCache {
+  symbol      String   @id
+  price       Float
+  change      Float
+  lastUpdated DateTime @default(now())
+}
+
+model NewsAiCache {
+  key         String   @id
+  payload     Json
+  lastUpdated DateTime @default(now())
+}
+
+model AlertRule {
+  id                 String   @id @default(uuid())
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  symbol             String
+  dropThresholdPct   Float
+  isEnabled          Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([userId])
+  @@index([symbol])
+}
